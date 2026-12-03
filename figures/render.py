@@ -13,6 +13,8 @@ INK = '#183150'
 GO = '#48596D'
 JVM = '#197B73'
 NATIVE = '#4B5FAB'
+WORKER = '#A75A1F'
+VT = '#72558C'
 LIGHT = '#F3F6FA'
 
 
@@ -38,18 +40,19 @@ def style(ax, axis='x'):
 
 def protocols():
     data = DATA['early']
-    fig, ax = plt.subplots(figsize=(9.4, 4.4))
+    fig, ax = plt.subplots(figsize=(11.4, 4.6))
     fig.subplots_adjust(left=.10, right=.96, bottom=.13, top=.70)
     style(ax, 'y')
+    colors = (GO, NATIVE, WORKER, JVM, VT)
     for index, (label, values) in enumerate(data['series'].items()):
-        positions = [x + .25 * (index - 1) for x in range(3)]
-        bars = ax.bar(positions, values, label=label, width=.23, color=(GO, JVM, NATIVE)[index])
+        positions = [x + .172 * (index - 2) for x in range(3)]
+        bars = ax.bar(positions, values, label=label, width=.155, color=colors[index])
         ax.bar_label(bars, labels=[label_rps(value) for value in values], padding=3, color=INK, fontsize=8)
     ax.set_xticks(range(3), data['protocols'])
     ax.set_ylim(0, 111000)
     ax.yaxis.set_major_formatter(lambda value, _: f'{value / 1000:g}k')
     ax.set_ylabel('Requests/s', color=INK)
-    ax.legend(ncol=3, loc='lower center', bbox_to_anchor=(.5, 1.01), frameon=False, fontsize=9)
+    ax.legend(ncol=5, loc='lower center', bbox_to_anchor=(.5, 1.01), frameon=False, fontsize=9)
     save(fig, 'protocols.png', 'The early throughput gap was in HTTP/3', data['cohort'])
 
 
@@ -80,20 +83,34 @@ def batching():
     save(fig, 'netty-batching.png', 'One pending send task per QUIC connection', data['cohort'])
 
 
+def rest_modes():
+    data = DATA['rest_modes']
+    fig, axes = plt.subplots(ncols=2, figsize=(10.8, 4.25), sharey=True)
+    fig.subplots_adjust(left=.21, right=.96, bottom=.16, top=.74, wspace=.22)
+    colors = [GO, WORKER, JVM, VT]
+    for ax, field, title in zip(axes, ('immediate_rps', 'wait_rps'),
+                                ('Immediate response · 64 × 8', '20 ms wait · 512 × 1')):
+        metric(ax, title, data['cases'], [('', data[field], colors)], label_rps)
+        ax.xaxis.set_major_formatter(lambda value, _: f'{value / 1000:g}k')
+        ax.set_xlabel('Requests/s', color=INK)
+    save(fig, 'rest-execution-modes.png', 'Quarkus REST execution modes under HTTP/3 load', data['cohort'])
+
+
 def native():
     data = DATA['native']
-    fig, axes = plt.subplots(ncols=3, figsize=(12.6, 4.6), sharey=True)
-    fig.subplots_adjust(left=.17, right=.96, bottom=.13, top=.76, wspace=.22)
-    colors = [GO, JVM, JVM, NATIVE, NATIVE]
+    fig, axes = plt.subplots(ncols=3, figsize=(12.6, 6), sharey=True)
+    fig.subplots_adjust(left=.22, right=.96, bottom=.10, top=.77, wspace=.22)
+    colors = [GO if case.startswith('Go') else WORKER if case.endswith('worker pool') else JVM for case in data['cases']]
     for ax, field, title, label in zip(axes, ('rps', 'cpu', 'rss_mib'),
                                        ('Requests/s', 'Server CPU µs/request', 'Peak RSS (MiB)'),
                                        (label_rps, lambda value: f'{value:.1f}', lambda value: f'{value:.0f}')):
         metric(ax, title, data['cases'], [('', data[field], colors)], label)
     axes[0].xaxis.set_major_formatter(lambda value, _: f'{value / 1000:g}k')
-    save(fig, 'native-and-epoll.png', 'REST Uni across builds and transports', data['cohort'])
+    save(fig, 'native-and-epoll.png', 'Quarkus REST across builds and transports', data['cohort'])
 
 
 if __name__ == '__main__':
     protocols()
+    rest_modes()
     batching()
     native()

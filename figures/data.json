@@ -1,12 +1,22 @@
 {
   "early": {
-    "cohort": "Early TLS benchmark, 128 × 1, 1 KiB response, three-run medians",
+    "cohort": "Expanded baseline, 128 × 1, 1 KiB response, three-run medians before QUIC tuning",
     "protocols": ["HTTP/1.1", "HTTP/2", "HTTP/3"],
     "series": {
-      "Go": [83047, 45961, 38448],
-      "Reactive Routes": [91069, 77832, 16316],
-      "REST virtual threads": [91287, 77121, 9062]
+      "Go": [86753, 45012, 37049],
+      "Reactive Routes": [91186, 77909, 19099],
+      "REST worker pool": [86874, 75485, 8863],
+      "REST Uni": [90732, 75497, 11925],
+      "REST virtual threads": [93704, 74117, 8008]
     }
+  },
+  "rest_modes": {
+    "cohort": "Tuned HTTP/3 matrix, two generators, three-run medians",
+    "cases": ["Go", "REST worker pool", "REST Uni", "REST virtual threads"],
+    "immediate_rps": [85867, 27450, 103301, 28557],
+    "immediate_p99_ms": [22.4, 22.1, 10.3, 20.4],
+    "wait_rps": [22221, 9869, 23260, 23504],
+    "wait_p99_ms": [35.8, 59.8, 29.3, 27.8]
   },
   "batching": {
     "cohort": "One generator, HTTP/3, 1 KiB response, two-run medians per setting",
@@ -18,9 +28,10 @@
   },
   "native": {
     "cohort": "HTTP/3, 64 × 8, 1 KiB immediate response, two generators. Go from the earlier matrix.",
-    "cases": ["Go (earlier run)", "JVM · NIO", "JVM · epoll", "Native Image · NIO", "Native Image · epoll"],
-    "rps": [85867, 100853, 102469, 48049, 47054],
-    "cpu": [82.4, 63.1, 60.0, 155.5, 158.9],
-    "rss_mib": [43.8, 446.1, 467.7, 439.6, 448.4]
+    "cases": ["Go (earlier run)", "JVM · NIO · worker pool", "JVM · NIO · Uni", "JVM · epoll · worker pool", "JVM · epoll · Uni", "Native Image · NIO · worker pool", "Native Image · NIO · Uni", "Native Image · epoll · worker pool", "Native Image · epoll · Uni"],
+    "rps": [85867, 29564, 110822, 29934, 108722, 28572, 48630, 27368, 46596],
+    "p99_ms": [22.4, 22.4, 18.9, 20.6, 10.7, 42.3, 32.4, 41.1, 30.8],
+    "cpu": [82.4, 152.4, 59.3, 152.8, 58.8, 250.8, 154.3, 254.8, 160.6],
+    "rss_mib": [43.8, 436.9, 445.4, 445.3, 454.7, 306.2, 361.8, 324.9, 374.1]
   }
 }

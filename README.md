@@ -105,4 +105,4 @@ On a builder with Mandrel JDK 25 on `PATH`, add `-Dquarkus.native.enabled=true` 
 
 ## Article figures
 
-The figure data in [`figures/data.json`](figures/data.json) are selected aggregate readings. The Go reference in the batching and native figures comes from a separately recorded campaign where indicated. Regenerate the charts with `python3 -m pip install matplotlib` and `python3 figures/render.py`. See the figure captions for the load shape and measurement cohort.
+The selected aggregate readings in [`figures/data.json`](figures/data.json) cover the expanded protocol baseline, the tuned HTTP/3 comparison of REST execution modes, the paired Netty batching experiment, and the focused JVM and Native Image transport comparison. The native figure labels the Go reference from the earlier two-generator matrix. Regenerate the charts with `python3 -m pip install matplotlib` and `python3 figures/render.py`. The figure captions give the load shape and measurement cohort.
