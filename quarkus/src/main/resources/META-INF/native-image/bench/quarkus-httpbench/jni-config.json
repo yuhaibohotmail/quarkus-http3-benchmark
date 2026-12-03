@@ -1,0 +1,8 @@
+[
+  {
+    "name": "io.netty.channel.ChannelException",
+    "methods": [
+      {"name": "<init>", "parameterTypes": ["java.lang.String"]}
+    ]
+  }
+]

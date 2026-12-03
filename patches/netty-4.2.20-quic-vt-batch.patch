@@ -1,0 +1,40 @@
+--- a/codec-classes-quic/src/main/java/io/netty/handler/codec/quic/QuicheQuicChannel.java
++++ b/codec-classes-quic/src/main/java/io/netty/handler/codec/quic/QuicheQuicChannel.java
+@@ -977,6 +977,26 @@
+             res += localRes;
+         }
+         return res;
++    }
++
++    private static final boolean BATCH_STREAM_SEND = Boolean.getBoolean("bench.quic.batch-stream-send");
++    private boolean streamSendPending;
++    private final Runnable sendPendingStreams = () -> {
++        streamSendPending = false;
++        if (isActive()) {
++            connectionSendAndFlush();
++        }
++    };
++
++    void connectionSendAfterStreamWrite() {
++        assert eventLoop().inEventLoop();
++        if (!BATCH_STREAM_SEND || !isActive()) {
++            connectionSendAndFlush();
++        } else if (!inFireChannelReadCompleteQueue && (reantranceGuard & IN_HANDLE_WRITABLE_STREAMS) == 0
++                && !streamSendPending) {
++            streamSendPending = true;
++            eventLoop().execute(sendPendingStreams);
++        }
+     }
+ 
+     void connectionSendAndFlush() {
+--- a/codec-classes-quic/src/main/java/io/netty/handler/codec/quic/QuicheQuicStreamChannel.java
++++ b/codec-classes-quic/src/main/java/io/netty/handler/codec/quic/QuicheQuicStreamChannel.java
+@@ -900,7 +900,7 @@
+                 //
+                 // See https://docs.rs/quiche/0.6.0/quiche/struct.Connection.html#method.send
+                 if (sendSomething) {
+-                    parent.connectionSendAndFlush();
++                    parent.connectionSendAfterStreamWrite();
+                 }
+             }
+         }

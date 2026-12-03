@@ -1,0 +1,26 @@
+{
+  "early": {
+    "cohort": "Early TLS benchmark, 128 × 1, 1 KiB response, three-run medians",
+    "protocols": ["HTTP/1.1", "HTTP/2", "HTTP/3"],
+    "series": {
+      "Go": [83047, 45961, 38448],
+      "Reactive Routes": [91069, 77832, 16316],
+      "REST virtual threads": [91287, 77121, 9062]
+    }
+  },
+  "batching": {
+    "cohort": "One generator, HTTP/3, 1 KiB response, two-run medians per setting",
+    "cases": ["Routes VT · immediate\n64 × 8", "REST VT · immediate\n64 × 8", "REST VT · 20 ms wait\n512 × 1"],
+    "rps_off": [28484, 27515, 22432],
+    "rps_on": [78091, 81162, 23661],
+    "cpu_off": [159.8, 165.2, 206.4],
+    "cpu_on": [72.4, 75.5, 160.9]
+  },
+  "native": {
+    "cohort": "HTTP/3, 64 × 8, 1 KiB immediate response, two generators. Go from the earlier matrix.",
+    "cases": ["Go (earlier run)", "JVM · NIO", "JVM · epoll", "Native Image · NIO", "Native Image · epoll"],
+    "rps": [85867, 100853, 102469, 48049, 47054],
+    "cpu": [82.4, 63.1, 60.0, 155.5, 158.9],
+    "rss_mib": [43.8, 446.1, 467.7, 439.6, 448.4]
+  }
+}
