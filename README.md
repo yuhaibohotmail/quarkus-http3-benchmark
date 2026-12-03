@@ -95,7 +95,9 @@ cp "$netty_jar" stock-netty.jar
 cp patched-netty.jar "$netty_jar"
 ```
 
-Start the same packaged JVM artifact twice, with `-Dbench.quic.batch-stream-send=false` and `-Dbench.quic.batch-stream-send=true`. Keep QUIC balancing, the UDP receive buffer, and the handler mode fixed. Test `/fast-vt`, `/rest/fast` in the REST VT build, and `/rest/wait20`. Restore `stock-netty.jar` before running the stock transport comparison. Treat the patch as an experiment. Its batching behavior still needs validation for long streams, flow control, cancellation, and shutdown.
+Start the same packaged JVM artifact twice, with `-Dbench.quic.batch-stream-send=false` and `-Dbench.quic.batch-stream-send=true`. Keep QUIC balancing, the UDP receive buffer, and the handler mode fixed. For the default REST worker pool and `Uni` comparison, use a build with the default REST execution mode and start both arms with `-Dbench.expect-virtual=false`. For each arm, test `/rest/fast` and `/rest/fast-uni` with `64 × 8`, then `/rest/wait20` and `/rest/wait20-uni` with `512 × 1`. Split the connections across two generators, warm up for 3 seconds, and measure for 8 seconds. Alternate the arm order and keep only pairs in which both runs pass validation. For the earlier virtual-thread comparison, use `/fast-vt`, `/rest/fast` in the REST VT build, and `/rest/wait20`.
+
+Restore `stock-netty.jar` before running the stock transport comparison. Treat the patch as an experiment. Its batching behavior still needs validation for long streams, flow control, cancellation, and shutdown.
 
 ## JVM, Native Image, and Vert.x transport
 
@@ -105,4 +107,4 @@ On a builder with Mandrel JDK 25 on `PATH`, add `-Dquarkus.native.enabled=true` 
 
 ## Article figures
 
-The selected aggregate readings in [`figures/data.json`](figures/data.json) cover the expanded protocol baseline, the tuned HTTP/3 comparison of REST execution modes, the paired Netty batching experiment, and the focused JVM and Native Image transport comparison. The native figure labels the Go reference from the earlier two-generator matrix. Regenerate the charts with `python3 -m pip install matplotlib` and `python3 figures/render.py`. The figure captions give the load shape and measurement cohort.
+The selected aggregate readings in [`figures/data.json`](figures/data.json) cover the expanded protocol baseline, the tuned HTTP/3 matrix, the two paired Netty batching experiments, and the focused JVM and Native Image comparison. The native figure labels the Go reference from the earlier two-generator matrix. Regenerate the charts with `python3 -m pip install matplotlib` and `python3 figures/render.py`. The figure captions give the load shape and measurement cohort.

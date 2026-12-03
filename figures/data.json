@@ -26,6 +26,19 @@
     "cpu_off": [159.8, 165.2, 206.4],
     "cpu_on": [72.4, 75.5, 160.9]
   },
+  "rest_batch": {
+    "cohort": "HTTP/3, JVM NIO, two generators, medians of valid pairs",
+    "cases": ["REST worker pool · immediate\n64 × 8", "REST Uni · immediate\n64 × 8", "REST worker pool · 20 ms wait\n512 × 1", "REST Uni · 20 ms wait\n512 × 1"],
+    "pairs": [3, 3, 3, 3],
+    "rps_off": [27715, 109902, 9890, 23197],
+    "rps_on": [69762, 109217, 9902, 23794],
+    "p99_off": [21.8, 12.3, 58.5, 29.1],
+    "p99_on": [15.0, 10.8, 58.1, 26.8],
+    "cpu_off": [157.1, 59.8, 206.9, 150.0],
+    "cpu_on": [90.6, 60.4, 173.6, 108.8],
+    "cores_off": [4.35, 6.43, 2.05, 3.48],
+    "cores_on": [6.32, 6.57, 1.72, 2.59]
+  },
   "native": {
     "cohort": "HTTP/3, 64 × 8, 1 KiB immediate response, two generators. Go from the earlier matrix.",
     "cases": ["Go (earlier run)", "JVM · NIO · worker pool", "JVM · NIO · Uni", "JVM · epoll · worker pool", "JVM · epoll · Uni", "Native Image · NIO · worker pool", "Native Image · NIO · Uni", "Native Image · epoll · worker pool", "Native Image · epoll · Uni"],

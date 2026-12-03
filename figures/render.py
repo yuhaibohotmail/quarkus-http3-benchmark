@@ -70,17 +70,19 @@ def metric(ax, title, cases, series, label):
     ax.set_ylim(len(cases) - .5, -.5)
 
 
-def batching():
-    data = DATA['batching']
-    fig, axes = plt.subplots(ncols=2, figsize=(10.6, 4.3), sharey=True)
-    fig.subplots_adjust(left=.23, right=.96, bottom=.12, top=.69, wspace=.17)
-    for ax, field, title, label in zip(axes, ('rps', 'cpu'), ('Requests/s', 'Server CPU µs/request'),
-                                        (label_rps, lambda value: f'{value:.1f}')):
+def batching(key, name, heading):
+    data = DATA[key]
+    fields = [('rps', 'Requests/s', label_rps), ('cpu', 'Server CPU µs/request', lambda value: f'{value:.1f}')]
+    if 'p99_off' in data:
+        fields.insert(1, ('p99', 'P99 (ms)', lambda value: f'{value:.1f}'))
+    fig, axes = plt.subplots(ncols=len(fields), figsize=(4.2 + 3.2 * len(fields), 1.9 + .8 * len(data['cases'])), sharey=True)
+    fig.subplots_adjust(left=.23, right=.96, bottom=.12, top=.69, wspace=.17 if len(fields) == 2 else .20)
+    for ax, (field, title, label) in zip(axes, fields, strict=True):
         series = [('Batching off', data[f'{field}_off'], GO), ('Batching on', data[f'{field}_on'], JVM)]
         metric(ax, title, data['cases'], series, label)
     axes[0].xaxis.set_major_formatter(lambda value, _: f'{value / 1000:g}k')
     fig.legend(*axes[0].get_legend_handles_labels(), loc='center left', bbox_to_anchor=(.05, .79), ncol=2, frameon=False)
-    save(fig, 'netty-batching.png', 'One pending send task per QUIC connection', data['cohort'])
+    save(fig, name, heading, data['cohort'])
 
 
 def rest_modes():
@@ -112,5 +114,7 @@ def native():
 if __name__ == '__main__':
     protocols()
     rest_modes()
-    batching()
+    batching('batching', 'netty-batching.png', 'One pending send task per QUIC connection')
+    if 'rest_batch' in DATA:
+        batching('rest_batch', 'netty-rest-batching.png', 'Netty QUIC send batching in Quarkus REST')
     native()
