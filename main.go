@@ -167,6 +167,7 @@ func load(args []string) error {
 	connections := flags.Int("connections", 16, "independent persistent connections")
 	streams := flags.Int("streams", 1, "concurrent requests per connection")
 	warmup := flags.Duration("warmup", 3*time.Second, "warmup duration")
+	warmupGap := flags.Duration("warmup-gap", 0, "settling time after warmup before a scheduled measurement")
 	duration := flags.Duration("duration", 8*time.Second, "measurement duration")
 	profilePath := flags.String("cpu-profile", "", "write a CPU profile while measuring requests")
 	preconnect := flags.Int("preconnect-batch", 0, "verify connections in batches before warming up (0 disables it)")
@@ -177,7 +178,7 @@ func load(args []string) error {
 	if *protocol != "h1" && *protocol != "h2" && *protocol != "h3" {
 		return errors.New("protocol must be h1, h2, or h3")
 	}
-	if *preconnect < 0 || *connections < 1 || *streams < 1 || (*protocol == "h1" && *streams != 1) || *warmup < 0 || *duration <= 0 {
+	if *preconnect < 0 || *connections < 1 || *streams < 1 || (*protocol == "h1" && *streams != 1) || *warmup < 0 || *warmupGap < 0 || (*warmupGap > 0 && *measureAt <= 0) || *duration <= 0 {
 		return errors.New("invalid connections, streams, warmup or duration")
 	}
 	probe, err := http.NewRequest(http.MethodGet, *target, nil)
@@ -244,7 +245,7 @@ func load(args []string) error {
 	var startAt time.Time
 	if *measureAt > 0 {
 		startAt = time.UnixMilli(*measureAt)
-		warmAt := startAt.Add(-*warmup)
+		warmAt := startAt.Add(-*warmup - *warmupGap)
 		if time.Now().After(warmAt.Add(200 * time.Millisecond)) {
 			return errors.New("preconnect finished too late for the scheduled warmup")
 		}

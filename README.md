@@ -108,3 +108,19 @@ On a builder with Mandrel JDK 25 on `PATH`, add `-Dquarkus.native.enabled=true` 
 ## Article figures
 
 The selected aggregate readings in [`figures/data.json`](figures/data.json) cover the expanded protocol baseline, the tuned HTTP/3 matrix, the two paired Netty batching experiments, and the focused JVM and Native Image comparison. The native figure labels the Go reference from the earlier two-generator matrix. Regenerate the charts with `python3 -m pip install matplotlib` and `python3 figures/render.py`. The figure captions give the load shape and measurement cohort.
+
+### Uniform A–E benchmark
+
+For the article matrix, use the same two load generators, split connections evenly, preconnect in groups of 16, warm up for 2 seconds, and measure for 4 seconds. Repeat each cell twice, alternating handler order. Run Go with its standard garbage collector setting as a reference in each phase. Test Reactive Routes, REST worker pool, REST `Uni`, and REST virtual threads against that same load.
+
+| Stage | Quarkus configuration change |
+|---|---|
+| A | Stock Netty, default UDP buffer, QUIC balancing off |
+| B | Set the effective receive buffer to 8 MiB on each Quarkus UDP socket |
+| C | Enable QUIC load balancing and keep 8 MiB buffers |
+| D | Use the experimental JAR with `-Dbench.quic.batch-stream-send=false` |
+| E | Use the same JAR with `-Dbench.quic.batch-stream-send=true` |
+
+Test HTTP/3 in all five stages at `128 × 1` immediate, `64 × 8` immediate, and `512 × 1` with a 20 ms wait. Test HTTP/1.1 and HTTP/2 at stages A and E with the same shapes where supported. Use one stream per connection for HTTP/1.1. Record the actual socket buffers, verify the protocol and complete body, and retain failed rounds. The unified aggregate and figure generator are [`figures/aligned-data.json`](figures/aligned-data.json) and [`figures/render-aligned.py`](figures/render-aligned.py).
+
+For a timing recheck, set `-warmup-gap 3s` on both clients and allow those extra three seconds when choosing the shared future `-measure-at-ms` time. This interval gives already-started warmup requests time to finish before the timed window.
