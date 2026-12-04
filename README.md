@@ -70,34 +70,24 @@ ss -ulnm
 
 ## QUIC distribution and UDP receive buffers
 
-Pass `-Dbench.quic-load-balanced=true` to the Quarkus process to activate the Vert.x QUIC load-balancing path. Inspect UDP socket settings with `ss -ulnm`. The benchmark-specific socket interposer applies an effective 8 MiB receive buffer only to UDP sockets bound to `HTTPBENCH_UDP_PORT`. It uses Linux `SO_RCVBUFFORCE`, which requires `CAP_NET_ADMIN`. Use the interposer only in a dedicated benchmark environment. You can also use your environment's socket tuning facilities and verify the effective size with `ss`.
+The [optional HTTP/3 patch project](patches/README.md) builds two independent artifacts. To reproduce the receive-buffer experiment on Linux, run the following from the repository root. Apply the variables to the benchmark service process.
 
 ```sh
-cc -O2 -Wall -Wextra -Werror -fPIC -shared -o test-udp-rcvbuf.so test-udp-rcvbuf.c -ldl
-# Add these environment variables to your benchmark service invocation.
-export HTTPBENCH_UDP_PORT=28444
-export LD_PRELOAD="$PWD/test-udp-rcvbuf.so"
-# Use this additional check when QUIC load balancing is enabled.
-export HTTPBENCH_REQUIRE_REUSEPORT=1
+make -C patches udp
+HTTPBENCH_UDP_PORT=28444 HTTPBENCH_UDP_RCVBUF_MIB=8 \
+  LD_PRELOAD="$PWD/patches/target/test-udp-rcvbuf.so" \
+  java -jar quarkus/target/quarkus-app/quarkus-run.jar
 ```
+
+Set `-Dbench.quic-load-balanced=true` to enable QUIC connection distribution in the benchmark. Add `HTTPBENCH_REQUIRE_REUSEPORT=1` to check the socket option before binding. Verify the effective buffer on the listener with `ss -ulnm`.
 
 ## Rebuild the experimental Netty JAR
 
-Start with a packaged Quarkus JVM build containing the stock Netty JAR. The script recompiles two Netty classes against the exact packaged dependencies and writes the patched JAR to a separate path. It leaves the packaged JAR untouched. The [two-file Netty patch](patches/netty-4.2.20-quic-vt-batch.patch) shows the source changes. Upstream attribution and license files are in `patches/`.
+Follow the [build and activation instructions](patches/README.md#build-the-netty-codec) for JVM and Native Image. Use the stock build for the original transport comparison. To measure batching, start the same patched artifact with `-Dbench.quic.batch-stream-send=false` and then `true`. Keep QUIC distribution, receive buffer size and handler mode fixed. The variant is experimental, and the published measurements cover the workloads described here.
 
-```sh
-mvn -B -f quarkus/pom.xml dependency:get -Dartifact=io.netty:netty-codec-classes-quic:4.2.20.Final:jar:sources
-mvn -B -f quarkus/pom.xml dependency:get -Dartifact=org.jetbrains:annotations:26.1.0
-python3 build-quic-send-batch.py quarkus/target/quarkus-app patched-netty.jar
+For the historical JVM comparison, use the worker-pool build for blocking REST and Uni and set `-Dbench.expect-virtual=false`. Run the immediate endpoints at `64 × 8` and the 20 ms wait endpoints at `512 × 1`. Split the connections across two generators, warm up for 3 seconds and measure for 8 seconds. Alternate the switch order and keep pairs in which both runs pass body and EOF validation. For the VT counterpart, use the REST virtual-thread build and the matching execution-mode check.
 
-netty_jar=quarkus/target/quarkus-app/lib/main/io.netty.netty-codec-classes-quic-4.2.20.Final.jar
-cp "$netty_jar" stock-netty.jar
-cp patched-netty.jar "$netty_jar"
-```
-
-Start the same packaged JVM artifact twice, with `-Dbench.quic.batch-stream-send=false` and `-Dbench.quic.batch-stream-send=true`. Keep QUIC balancing, the UDP receive buffer, and the handler mode fixed. For the default REST worker pool and `Uni` comparison, use a build with the default REST execution mode and start both arms with `-Dbench.expect-virtual=false`. For each arm, test `/rest/fast` and `/rest/fast-uni` with `64 × 8`, then `/rest/wait20` and `/rest/wait20-uni` with `512 × 1`. Split the connections across two generators, warm up for 3 seconds, and measure for 8 seconds. Alternate the arm order and keep only pairs in which both runs pass validation. For the earlier virtual-thread comparison, use `/fast-vt`, `/rest/fast` in the REST VT build, and `/rest/wait20`.
-
-Restore `stock-netty.jar` before running the stock transport comparison. Treat the patch as an experiment. Its batching behavior still needs validation for long streams, flow control, cancellation, and shutdown.
+For the Native Image wait diagnostic, select the patched profile at image build time. Start the same executable twice with the switch off and on. For the REST VT build pass `-Dbench.expect-virtual=true`. Split 512 persistent connections evenly between two generators with one request in flight per connection. Retain warmup and measurement failures, use the five-second request timeout and check the full 1 KiB body and clean EOF.
 
 ## JVM, Native Image, and Vert.x transport
 

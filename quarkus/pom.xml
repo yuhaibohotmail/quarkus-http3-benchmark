@@ -44,6 +44,18 @@
   </dependencies>
   <profiles>
     <profile>
+      <id>bench-quic-patch</id>
+      <dependencyManagement>
+        <dependencies>
+          <dependency>
+            <groupId>io.netty</groupId>
+            <artifactId>netty-codec-classes-quic</artifactId>
+            <version>4.2.20.Final-httpbench.1</version>
+          </dependency>
+        </dependencies>
+      </dependencyManagement>
+    </profile>
+    <profile>
       <id>bench-native-transports</id>
       <dependencies>
         <dependency>
